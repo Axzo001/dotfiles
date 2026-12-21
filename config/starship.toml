@@ -25,6 +25,7 @@ Arch = " "
 Fedora = " "
 Debian = " "
 Ubuntu = " "
+Windows = "󰍲 "
 Linux = "🐧 "
 Unknown = " "
 
@@ -59,5 +60,5 @@ format = "took [$duration]($style) "
 
 [hostname]
 ssh_only = true
-style_user = "bold green"
+style = "bold green"
 format = "@ [$hostname]($style) "

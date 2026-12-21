@@ -1,0 +1,132 @@
+{
+  "agent": {
+    "inline_assistant_model": {
+      "provider": "google",
+      "model": "gemini-3.8-flash",
+      "enable_thinking": false
+    },
+    "default_model": {
+      "provider": "google",
+      "model": "gemini-3.7-flash",
+      "enable_thinking": true,
+      "effort": "medium"
+    },
+    "favorite_models": [],
+    "model_parameters": []
+  },
+  "agent_servers": {
+    "antigravity-acp": {
+      "default_config_options": {
+        "model": "gemini-4-hydrogen"
+      },
+      "type": "registry"
+    }
+  },
+  "context_servers": {
+    "StitchMCP": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "mcp-remote",
+        "https://stitch.googleapis.com/mcp",
+        "--header",
+        "X-Goog-Api-Key: YOUR_STITCH_API_KEY"
+      ]
+    },
+    "playwright": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@playwright/mcp@latest",
+        "--browser=firefox",
+        "--caps=vision"
+      ]
+    },
+    "sequential-thinking": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-sequential-thinking"
+      ]
+    },
+    "shadcn": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "shadcn@latest",
+        "mcp"
+      ]
+    },
+    "github-mcp-server": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@modelcontextprotocol/server-github"
+      ],
+      "env": {
+        "GITHUB_PERSONAL_ACCESS_TOKEN": "YOUR_GITHUB_PAT"
+      }
+    },
+    "context7": {
+      "command": "npx",
+      "args": [
+        "-y",
+        "@upstash/context7-mcp"
+      ]
+    },
+    "gemini-api-docs": {
+      "url": "https://gemini-api-docs-mcp.dev"
+    },
+    "supabase": {
+      "url": "https://mcp.supabase.com/mcp"
+    },
+    "vercel": {
+      "url": "https://mcp.vercel.com"
+    }
+  },
+  "auto_install_extensions": {
+    "adwaita": true,
+    "arduino": true,
+    "emmet": true,
+    "git-firefly": true,
+    "github-theme": true,
+    "html": true,
+    "live-server": true,
+    "material-icon-theme": true,
+    "python-snippets": true,
+    "sql": true,
+    "toml": true,
+    "vscode-icons": true,
+    "xml": true
+  },
+  "cli_default_open_behavior": "existing_window",
+  "edit_predictions": {
+    "codestral": {
+      "api_url": "https://codestral.mistral.ai"
+    },
+    "ollama": {
+      "api_url": "http://localhost:11434"
+    },
+    "mode": "eager",
+    "provider": "copilot",
+    "open_ai_compatible_api": {
+      "prompt_format": "code_gemma",
+      "api_url": "https://generativelanguage.googleapis.com/",
+      "model": "gemini-flash-lite-latest"
+    }
+  },
+  "base_keymap": "VSCode",
+  "icon_theme": "VSCode Icons for Zed (Dark Official Icons)",
+  "telemetry": {
+    "diagnostics": true,
+    "metrics": false,
+    "anthropic_retention": false
+  },
+  "ui_font_size": 16,
+  "buffer_font_size": 15,
+  "theme": {
+    "mode": "system",
+    "light": "One Light",
+    "dark": "Adwaita Dark"
+  }
+}

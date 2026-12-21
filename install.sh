@@ -169,8 +169,8 @@ install_system_packages() {
 
   if [[ "$DISTRO" == "arch" ]]; then
     ${AUR_HELPER:-sudo pacman} -S --noconfirm --needed \
-      zsh starship fzf bat eza fd zoxide atuin ripgrep \
-      ttf-jetbrains-mono-nerd ttf-nerd-fonts-symbols \
+      zsh starship fzf bat eza fd zoxide atuin ripgrep btop jq \
+      ttf-jetbrains-mono-nerd ttf-nerd-fonts-symbols-mono \
       fastfetch || warn "Some Arch packages failed to install, continuing..."
 
     if [[ "$TERMINAL" == "ghostty" ]]; then
@@ -188,7 +188,7 @@ install_system_packages() {
     fi
 
     sudo dnf install -y \
-      zsh fzf bat eza fd-find zoxide ripgrep fastfetch curl \
+      zsh fzf bat eza fd-find zoxide ripgrep btop jq fastfetch curl \
       jetbrains-mono-fonts 2>/dev/null || warn "Some dnf packages failed to install."
 
     # Install JetBrainsMono Nerd Font if not present
@@ -276,15 +276,28 @@ backup_file() {
 
 deploy_configs() {
   log "Deploying configuration files..."
-  mkdir -p "$HOME/.config/fastfetch"
+  mkdir -p "$HOME/.config/fastfetch" "$HOME/.config/atuin" "$HOME/.config/zed"
 
   backup_file "$HOME/.zshrc"
   backup_file "$HOME/.config/starship.toml"
   backup_file "$HOME/.config/fastfetch/config.jsonc"
+  backup_file "$HOME/.config/atuin/config.toml"
 
   cp "$SCRIPT_DIR/config/zshrc"          "$HOME/.zshrc"
   cp "$SCRIPT_DIR/config/starship.toml"   "$HOME/.config/starship.toml"
   cp "$SCRIPT_DIR/config/fastfetch.jsonc" "$HOME/.config/fastfetch/config.jsonc"
+  [ -f "$SCRIPT_DIR/config/atuin.toml" ] && cp "$SCRIPT_DIR/config/atuin.toml" "$HOME/.config/atuin/config.toml"
+
+  if [ -d "$SCRIPT_DIR/config/zed" ]; then
+    if [ ! -f "$HOME/.config/zed/settings.json" ]; then
+      cp "$SCRIPT_DIR/config/zed/settings.json" "$HOME/.config/zed/settings.json"
+      ok "Zed settings template deployed (remember to fill API keys if using Stitch/GitHub MCP)."
+    else
+      warn "Skipping ~/.config/zed/settings.json (already exists; template available in config/zed/settings.json)."
+    fi
+    backup_file "$HOME/.config/zed/keymap.json"
+    cp "$SCRIPT_DIR/config/zed/keymap.json" "$HOME/.config/zed/keymap.json"
+  fi
 
   if [[ "$TERMINAL" == "gnome-console" ]]; then
     if command -v gsettings &>/dev/null; then
@@ -365,8 +378,15 @@ install_hatter_icons() {
 
     if [ "$copied_any" = true ]; then
       if command -v gsettings &>/dev/null; then
-        gsettings set org.gnome.desktop.interface icon-theme 'Hatter' 2>/dev/null || true
-        ok "Hatter Icon Theme set as active GNOME icon theme."
+        if [ -d "$icon_dir/Hatter-Blue" ]; then
+          gsettings set org.gnome.desktop.interface icon-theme 'Hatter-Blue' 2>/dev/null || true
+        else
+          gsettings set org.gnome.desktop.interface icon-theme 'Hatter' 2>/dev/null || true
+        fi
+        gsettings set org.gnome.desktop.interface color-scheme 'prefer-dark' 2>/dev/null || true
+        gsettings set org.gnome.desktop.interface accent-color 'blue' 2>/dev/null || true
+        gsettings set org.gnome.desktop.interface monospace-font-name 'JetBrainsMono Nerd Font 11' 2>/dev/null || true
+        ok "Hatter Icon Theme & dark blue theme set in GNOME."
       fi
       ok "Hatter icon packs successfully installed to ~/.icons/."
     else
@@ -492,6 +512,12 @@ install_gnome_extension_by_uuid() {
         ${AUR_HELPER:-sudo pacman} -S --noconfirm --needed gnome-shell-extension-gsconnect 2>/dev/null || true ;;
       "just-perfection-desktop@just-perfection")
         ${AUR_HELPER:-sudo pacman} -S --noconfirm --needed gnome-shell-extension-just-perfection 2>/dev/null || true ;;
+      "dash-to-dock@micxgx.gmail.com")
+        ${AUR_HELPER:-sudo pacman} -S --noconfirm --needed gnome-shell-extension-dash-to-dock 2>/dev/null || true ;;
+      "touchpad-gesture-customization@coooolapps.com")
+        ${AUR_HELPER:-sudo pacman} -S --noconfirm --needed gnome-shell-extension-x11gestures 2>/dev/null || true ;;
+      "Bluetooth-Battery-Meter@maniacx.github.com")
+        ${AUR_HELPER:-sudo pacman} -S --noconfirm --needed gnome-shell-extension-bluetooth-battery-meter 2>/dev/null || true ;;
     esac
   elif [[ "$DISTRO" == "fedora" ]]; then
     case "$uuid" in
@@ -527,12 +553,15 @@ install_gnome_extensions_suite() {
   echo "  2) Blur my Shell"
   echo "  3) Caffeine"
   echo "  4) GSConnect"
-  echo "  5) Just Perfection"
-  echo "  6) Install All Extensions (recommended)"
+  echo "  5) Dash to Dock"
+  echo "  6) Touchpad Gesture Customization"
+  echo "  7) Bluetooth Battery Meter"
+  echo "  8) Just Perfection"
+  echo "  9) Install All Active Extensions (1-7, recommended)"
   echo "  0) Skip Extensions"
   echo ""
-  read -rp "$(echo -e "${TEAL}${BOLD}  ❯ ${RESET}")Enter choice [1-6 / 0] (default: 6): " EXT_CHOICE
-  EXT_CHOICE="${EXT_CHOICE:-6}"
+  read -rp "$(echo -e "${TEAL}${BOLD}  ❯ ${RESET}")Enter choice [1-9 / 0] (default: 9): " EXT_CHOICE
+  EXT_CHOICE="${EXT_CHOICE:-9}"
 
   [[ "$EXT_CHOICE" == "0" ]] && return 0
 
@@ -540,19 +569,28 @@ install_gnome_extensions_suite() {
     gsettings set org.gnome.shell disable-user-extensions false 2>/dev/null || true
   fi
 
-  if [[ "$EXT_CHOICE" == "1" || "$EXT_CHOICE" == "6" ]]; then
+  if [[ "$EXT_CHOICE" == "1" || "$EXT_CHOICE" == "9" ]]; then
     install_gnome_extension_by_uuid "appindicatorsupport@rgcjonas.gmail.com" "AppIndicator Support"
   fi
-  if [[ "$EXT_CHOICE" == "2" || "$EXT_CHOICE" == "6" ]]; then
+  if [[ "$EXT_CHOICE" == "2" || "$EXT_CHOICE" == "9" ]]; then
     install_gnome_extension_by_uuid "blur-my-shell@aunetx" "Blur my Shell"
   fi
-  if [[ "$EXT_CHOICE" == "3" || "$EXT_CHOICE" == "6" ]]; then
+  if [[ "$EXT_CHOICE" == "3" || "$EXT_CHOICE" == "9" ]]; then
     install_gnome_extension_by_uuid "caffeine@patapon.info" "Caffeine"
   fi
-  if [[ "$EXT_CHOICE" == "4" || "$EXT_CHOICE" == "6" ]]; then
+  if [[ "$EXT_CHOICE" == "4" || "$EXT_CHOICE" == "9" ]]; then
     install_gnome_extension_by_uuid "gsconnect@andyholmes.github.io" "GSConnect"
   fi
-  if [[ "$EXT_CHOICE" == "5" || "$EXT_CHOICE" == "6" ]]; then
+  if [[ "$EXT_CHOICE" == "5" || "$EXT_CHOICE" == "9" ]]; then
+    install_gnome_extension_by_uuid "dash-to-dock@micxgx.gmail.com" "Dash to Dock"
+  fi
+  if [[ "$EXT_CHOICE" == "6" || "$EXT_CHOICE" == "9" ]]; then
+    install_gnome_extension_by_uuid "touchpad-gesture-customization@coooolapps.com" "Touchpad Gesture Customization"
+  fi
+  if [[ "$EXT_CHOICE" == "7" || "$EXT_CHOICE" == "9" ]]; then
+    install_gnome_extension_by_uuid "Bluetooth-Battery-Meter@maniacx.github.com" "Bluetooth Battery Meter"
+  fi
+  if [[ "$EXT_CHOICE" == "8" ]]; then
     install_gnome_extension_by_uuid "just-perfection-desktop@just-perfection" "Just Perfection"
   fi
 
@@ -601,8 +639,8 @@ install_productivity_apps() {
       ok "Antigravity is already installed."
     else
       if [[ "$DISTRO" == "arch" ]]; then
-        ${AUR_HELPER:-sudo pacman} -S --noconfirm --needed antigravity-bin 2>/dev/null || \
-          ${AUR_HELPER:-sudo pacman} -S --noconfirm --needed antigravity 2>/dev/null || true
+        ${AUR_HELPER:-sudo pacman} -S --noconfirm --needed antigravity antigravity-cli 2>/dev/null || \
+          ${AUR_HELPER:-sudo pacman} -S --noconfirm --needed antigravity-bin 2>/dev/null || true
       fi
       if ! command -v agy &>/dev/null && ! command -v antigravity &>/dev/null; then
         curl -fsSL https://antigravity.google/install.sh 2>/dev/null | bash 2>/dev/null || \

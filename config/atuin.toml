@@ -1,0 +1,16 @@
+# Atuin Shell History Configuration
+# Deployed to: ~/.config/atuin/config.toml
+
+enter_accept = true
+
+[stats]
+[keys]
+[preview]
+[daemon]
+[search]
+[tmux]
+[ui]
+
+[ai]
+enabled = true
+model = "fast"
